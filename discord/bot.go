@@ -20,6 +20,7 @@ const (
 type Bot struct {
 	session   *discordgo.Session
 	ownerID   string
+	botID     string
 	agent     *agent.Agent
 	cfg       *config.Config
 	cmds      []*discordgo.ApplicationCommand
@@ -46,7 +47,7 @@ func New(token, ownerID string, a *agent.Agent, cfg *config.Config) (*Bot, error
 	// We deliberately do not request the privileged MESSAGE_CONTENT intent
 	// since nevinho only operates in DMs, and requesting it adds a setup
 	// step (toggle in the Developer Portal) that DM-only bots do not need.
-	session.Identify.Intents = discordgo.IntentsDirectMessages
+	session.Identify.Intents = discordgo.IntentsDirectMessages | discordgo.IntentsGuildMessages | discordgo.IntentsMessageContent
 
 	// Disable state caching. nevinho does not read guild or member state,
 	// and discordgo's state goroutine has occasionally panicked on nil
@@ -80,6 +81,12 @@ func (b *Bot) Start() error {
 	if err := b.session.Open(); err != nil {
 		return err
 	}
+	me, err := b.session.User("@me")
+	if err != nil {
+		b.session.Close()
+		return fmt.Errorf("fetch Discord bot user: %w", err)
+	}
+	b.botID = me.ID
 	b.registerCommands()
 	return nil
 }

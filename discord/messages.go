@@ -28,15 +28,26 @@ func (b *Bot) onMessage(s *discordgo.Session, m *discordgo.MessageCreate) {
 		return
 	}
 
-	// nevinho is DM only. We use m.GuildID rather than s.Channel(m.ChannelID)
-	// because the channel state cache may not be populated for DM channels
-	// the bot has not seen yet, which would silently drop the first message.
+	// In server channels, only respond when the configured owner mentions this bot.
 	if m.GuildID != "" {
-		logger.Info("ignoring guild message (DM only bot)")
-		return
+		mentioned := false
+		for _, user := range m.Mentions {
+			if user.ID == b.botID {
+				mentioned = true
+				break
+			}
+		}
+		if !mentioned {
+			return
+		}
 	}
 
 	text := strings.TrimSpace(m.Content)
+	if m.GuildID != "" {
+		text = strings.ReplaceAll(text, "<@"+b.botID+">", "")
+		text = strings.ReplaceAll(text, "<@!"+b.botID+">", "")
+		text = strings.TrimSpace(text)
+	}
 	isVoice := false
 	voiceMessageID := ""
 
