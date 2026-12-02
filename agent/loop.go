@@ -191,6 +191,36 @@ func (a *Agent) chat(parent context.Context, userID, text string, isVoice bool, 
 		if source == tools.SourceScheduled && ctx.Err() != nil {
 			return Turn{}, ctx.Err()
 		}
+		// Reject Devanagari prose before saving or returning a reply.
+		if streamCb == nil && len(resp.ToolCalls) == 0 && hasDevanagariProse(resp.Text) {
+			logger.Info("Devanagari detected; retrying in Roman Hinglish or English")
+			usage.Add(resp.Usage)
+
+			retryReq := *req
+			retryReq.SystemPrompt += "\n\nLANGUAGE CORRECTION: Reply only in Roman Hinglish or English, matching the user's language. Never use Devanagari. Keep the answer concise and complete. Preserve code examples."
+			retryReq.Tools = nil
+
+			retryResp, retryErr := a.llm.Complete(ctx, &retryReq)
+			if retryErr == nil && retryResp != nil &&
+				retryResp.Text != "" &&
+				len(retryResp.ToolCalls) == 0 &&
+				!hasDevanagariProse(retryResp.Text) {
+				resp = retryResp
+			} else {
+				if retryResp != nil {
+					usage.Add(retryResp.Usage)
+				}
+				if retryErr != nil {
+					logger.Err(fmt.Errorf("Roman-script retry failed: %w", retryErr))
+				}
+				const fallback = "Sorry, I couldn't prepare that reply in Roman Hinglish or English. Please try asking once more."
+				resp = &llm.Response{
+					Text:       fallback,
+					Assistant:  llm.Message{Role: llm.RoleAssistant, Text: fallback},
+					StopReason: llm.StopEndTurn,
+				}
+			}
+		}
 		replied = true
 
 		usage.Add(resp.Usage)
