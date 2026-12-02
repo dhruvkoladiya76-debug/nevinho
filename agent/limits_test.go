@@ -132,7 +132,8 @@ func TestBudgetFollowsTheModel(t *testing.T) {
 		"openrouter:google/gemma-4-31b-it:free": {routedHistoryTokens, largeOutputTokens},
 		"gpt-4-turbo":                           {maxHistoryTokens, maxOutputTokens}, // 4096 output tokens at most
 		"gpt-4o-mini":                           {maxHistoryTokens, maxOutputTokens},
-		"groq:llama-3.3-70b-versatile":          {maxHistoryTokens, maxOutputTokens}, // tokens per minute limit
+		"groq:llama-3.3-70b-versatile":          {groqHistoryTokens, groqOutputTokens}, // tokens per minute limit
+		"groq:openai/gpt-oss-120b":              {groqHistoryTokens, groqOutputTokens},
 		"llama3":                                {maxHistoryTokens, maxOutputTokens}, // Ollama, window unknown
 	} {
 		history, output := budgetFor(model)

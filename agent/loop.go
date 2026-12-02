@@ -135,7 +135,7 @@ func (a *Agent) chat(parent context.Context, userID, text string, isVoice bool, 
 	if mem := memory.Load(a.cfg.Dir()); mem != "" {
 		prompt += "\n\n[Memory]\nThe user has told you these things. Follow them:\n" + mem
 	}
-	if a.selfDoc != "" {
+	if a.selfDoc != "" && !a.usesGroq() {
 		prompt += "\n\n" + a.selfDoc
 	}
 
@@ -149,7 +149,7 @@ func (a *Agent) chat(parent context.Context, userID, text string, isVoice bool, 
 
 	var lastText string
 	retriedEmpty := false
-	_, maxOutput := budgetFor(a.llm.Model())
+	_, maxOutput := a.tokenBudget()
 	for range limits.loops {
 		if ctx.Err() != nil {
 			if source == tools.SourceScheduled {
@@ -310,7 +310,7 @@ func (a *Agent) finish(userID string, start time.Time, usage llm.Usage, toolsUse
 func (a *Agent) nudgeForReply(ctx context.Context, userID, prompt string) (string, llm.Usage) {
 	a.appendHistory(userID, llm.UserMessage(
 		"[Your last turn was empty. Reply to the user now in plain text. Summarize what you did and answer them.]", nil))
-	_, maxOutput := budgetFor(a.llm.Model())
+	_, maxOutput := a.tokenBudget()
 	resp, err := a.llm.Complete(ctx, &llm.Request{
 		SystemPrompt: prompt,
 		Messages:     a.messages(userID),

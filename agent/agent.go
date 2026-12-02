@@ -21,6 +21,10 @@ const (
 	maxHistoryTokens = 30_000
 	maxToolResult    = 4000
 
+	// Smaller request budget for Groq's limited TPM tier.
+	groqHistoryTokens = 1_000
+	groqOutputTokens  = 512
+
 	// Budgets for models with room to spare, see budgetFor.
 	largeOutputTokens  = 16_000
 	largeHistoryTokens = 100_000
@@ -271,6 +275,12 @@ func (a *Agent) recordTurn(source tools.Source, stepLimit, timedOut bool, elapse
 // local setting nevinho cannot see, and it is small by default.
 func budgetFor(model string) (historyTokens, outputTokens int) {
 	model = strings.TrimPrefix(model, "chatgpt:")
+	if strings.HasPrefix(model, "groq:") {
+		return groqHistoryTokens, groqOutputTokens
+	}
+	if strings.HasPrefix(model, "groq:") {
+		return groqHistoryTokens, groqOutputTokens
+	}
 	if strings.HasPrefix(model, "openrouter:") {
 		return routedHistoryTokens, largeOutputTokens
 	}
@@ -280,6 +290,18 @@ func budgetFor(model string) (historyTokens, outputTokens int) {
 		}
 	}
 	return maxHistoryTokens, maxOutputTokens
+}
+
+func (a *Agent) usesGroq() bool {
+	p, ok := a.llm.(interface{ IsGroq() bool })
+	return ok && p.IsGroq()
+}
+
+func (a *Agent) tokenBudget() (int, int) {
+	if a.usesGroq() {
+		return groqHistoryTokens, groqOutputTokens
+	}
+	return budgetFor(a.llm.Model())
 }
 
 func (a *Agent) getUserLock(userID string) *sync.Mutex {

@@ -208,7 +208,7 @@ func Resolve(name string, pc config.ProviderConfig) (Provider, error) {
 		if pc.GroqKey == "" {
 			return nil, fmt.Errorf("GROQ_API_KEY not configured")
 		}
-		return NewOpenAICompatible(pc.GroqKey, "https://api.groq.com/openai", strings.TrimPrefix(name, "groq:")), nil
+		return NewGroq(pc.GroqKey, strings.TrimPrefix(name, "groq:")), nil
 	case strings.HasPrefix(name, "openrouter:"):
 		if pc.OpenRouterKey == "" {
 			return nil, fmt.Errorf("OPENROUTER_API_KEY not configured")

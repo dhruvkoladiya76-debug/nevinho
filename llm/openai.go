@@ -13,6 +13,7 @@ type OpenAI struct {
 	baseURL            string
 	model              string
 	streamIncludeUsage bool
+	groq               bool
 }
 
 func NewOpenAI(apiKey, baseURL, model string) *OpenAI {
@@ -22,6 +23,14 @@ func NewOpenAI(apiKey, baseURL, model string) *OpenAI {
 func NewOpenAICompatible(apiKey, baseURL, model string) *OpenAI {
 	return newOpenAI(apiKey, baseURL, model, false)
 }
+
+func NewGroq(apiKey, model string) *OpenAI {
+	p := newOpenAI(apiKey, "https://api.groq.com/openai", model, false)
+	p.groq = true
+	return p
+}
+
+func (o *OpenAI) IsGroq() bool { return o.groq }
 
 func newOpenAI(apiKey, baseURL, model string, streamIncludeUsage bool) *OpenAI {
 	if baseURL == "" {

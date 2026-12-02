@@ -31,7 +31,7 @@ func (a *Agent) setMessages(userID string, msgs []llm.Message) {
 
 func (a *Agent) appendHistory(userID string, msgs ...llm.Message) (evicted []llm.Message) {
 	hist := append(a.messages(userID), msgs...)
-	limit, _ := budgetFor(a.llm.Model())
+	limit, _ := a.tokenBudget()
 	if estimateTokens(hist) <= limit {
 		a.setMessages(userID, hist)
 		return nil
