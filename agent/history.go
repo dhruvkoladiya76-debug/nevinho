@@ -295,20 +295,32 @@ func (a *Agent) SummaryView(userID string) string {
 	return checkpointNote + fmt.Sprintf("**Saved summary** (used if no checkpoint is available)\n\n%s\n\n_Last updated: %s ago_", body, formatDuration(age))
 }
 
-// MemoryView returns the user-visible dump of memory.md entries.
+// MemoryView returns the user-visible numbered list of saved memories.
 func (a *Agent) MemoryView() string {
-	mem := memory.Load(a.cfg.Dir())
-	if mem == "" {
-		return "Nothing remembered yet. Tell me to \"remember X\", \"always X\", or \"never X\"."
+	entries := memory.Entries(a.cfg.Dir())
+	if len(entries) == 0 {
+		return "Nothing remembered yet. Use /memory add to save something."
 	}
+
 	var sb strings.Builder
 	sb.WriteString("**What I remember about you:**\n")
-	for _, line := range strings.Split(mem, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		fmt.Fprintf(&sb, "• %s\n", line)
+	for i, entry := range entries {
+		fmt.Fprintf(&sb, "%d. %s\n", i+1, entry)
 	}
 	return sb.String()
+}
+
+// SaveMemory adds a long-term memory.
+func (a *Agent) SaveMemory(entry string) error {
+	return memory.Add(a.cfg.Dir(), entry)
+}
+
+// UpdateMemory edits a saved memory using its 1-based index.
+func (a *Agent) UpdateMemory(index int, entry string) error {
+	return memory.Update(a.cfg.Dir(), index, entry)
+}
+
+// DeleteMemory removes a saved memory using its 1-based index.
+func (a *Agent) DeleteMemory(index int) error {
+	return memory.Delete(a.cfg.Dir(), index)
 }

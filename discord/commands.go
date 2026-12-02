@@ -19,7 +19,42 @@ var slashCommands = []*discordgo.ApplicationCommand{
 	{Name: "new", Description: "Start a fresh conversation and save this one"},
 	{Name: "resume", Description: "Choose a saved conversation", Options: []*discordgo.ApplicationCommandOption{{Type: discordgo.ApplicationCommandOptionString, Name: "id", Description: "Saved conversation ID (optional)", Required: false}}},
 	{Name: "forget", Description: "Wipe this conversation and any persisted summary"},
-	{Name: "memory", Description: "Show what nevinho remembers about you"},
+	{
+		Name:        "memory",
+		Description: "View and manage saved memories",
+		Options: []*discordgo.ApplicationCommandOption{
+			{
+				Type:        discordgo.ApplicationCommandOptionSubCommand,
+				Name:        "list",
+				Description: "List saved memories",
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionSubCommand,
+				Name:        "add",
+				Description: "Save a new memory",
+				Options: []*discordgo.ApplicationCommandOption{
+					{Type: discordgo.ApplicationCommandOptionString, Name: "entry", Description: "Memory to save", Required: true},
+				},
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionSubCommand,
+				Name:        "update",
+				Description: "Update a saved memory",
+				Options: []*discordgo.ApplicationCommandOption{
+					{Type: discordgo.ApplicationCommandOptionInteger, Name: "index", Description: "Memory number", Required: true},
+					{Type: discordgo.ApplicationCommandOptionString, Name: "entry", Description: "New memory text", Required: true},
+				},
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionSubCommand,
+				Name:        "delete",
+				Description: "Delete a saved memory",
+				Options: []*discordgo.ApplicationCommandOption{
+					{Type: discordgo.ApplicationCommandOptionInteger, Name: "index", Description: "Memory number", Required: true},
+				},
+			},
+		},
+	},
 	{Name: "summary", Description: "Show the saved summary of the current conversation"},
 	{
 		Name:        "model",
@@ -175,7 +210,15 @@ func (b *Bot) onInteraction(s *discordgo.Session, i *discordgo.InteractionCreate
 		}
 
 	case "memory":
-		reply = b.agent.MemoryView()
+		reply = b.memoryAction(data.Options)
+		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{
+				Content: reply,
+				Flags:   discordgo.MessageFlagsEphemeral,
+			},
+		})
+		return
 
 	case "summary":
 		reply = b.agent.SummaryView(b.sessionID())
