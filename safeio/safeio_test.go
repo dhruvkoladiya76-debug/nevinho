@@ -53,6 +53,10 @@ func TestWriteFilePreservesExecBit(t *testing.T) {
 	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Explicit chmod avoids process umask affecting the test.
+	if err := os.Chmod(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := WriteFile(path, []byte("#!/bin/sh\necho hi\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)

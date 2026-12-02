@@ -367,6 +367,10 @@ func TestFileEditPreservesMode(t *testing.T) {
 	if err := os.WriteFile(path, []byte("#!/bin/sh\necho hi\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// Explicitly set mode to avoid process umask affecting the test.
+	if err := os.Chmod(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
 
 	input := marshalInput(t, map[string]string{
 		"path":     path,

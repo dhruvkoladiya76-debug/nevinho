@@ -132,8 +132,13 @@ func (a *Agent) chat(parent context.Context, userID, text string, isVoice bool, 
 	if home, err := os.UserHomeDir(); err == nil {
 		prompt += "\nHome directory: " + home
 	}
-	if mem := memory.Load(a.cfg.Dir()); mem != "" {
-		prompt += "\n\n[Memory]\nThe user has told you these things. Follow them:\n" + mem
+	relevantMemories := memory.RelevantEntries(a.cfg.Dir(), text)
+	if len(relevantMemories) > 0 {
+		var mem strings.Builder
+		for _, entry := range relevantMemories {
+			fmt.Fprintf(&mem, "- [%s] %s\n", entry.Category, entry.Text)
+		}
+		prompt += "\n\n[Relevant Memory]\nUse these saved details only when relevant:\n" + mem.String()
 	}
 	if a.selfDoc != "" && !a.usesGroq() {
 		prompt += "\n\n" + a.selfDoc
@@ -157,10 +162,15 @@ func (a *Agent) chat(parent context.Context, userID, text string, isVoice bool, 
 			}
 			return Turn{Kind: TurnText, Text: "Cancelled.", Took: time.Since(start)}, nil
 		}
+		toolDefs := a.tools.DefsFor(ctx)
+		if a.usesGroq() {
+			toolDefs = tools.CompactToolDefs(toolDefs)
+		}
+
 		req := &llm.Request{
 			SystemPrompt: prompt,
 			Messages:     a.messages(userID),
-			Tools:        a.tools.DefsFor(ctx),
+			Tools:        toolDefs,
 			MaxTokens:    maxOutput,
 		}
 		var resp *llm.Response

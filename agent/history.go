@@ -297,15 +297,16 @@ func (a *Agent) SummaryView(userID string) string {
 
 // MemoryView returns the user-visible numbered list of saved memories.
 func (a *Agent) MemoryView() string {
-	entries := memory.Entries(a.cfg.Dir())
+	entries := memory.CategorizedEntries(a.cfg.Dir())
 	if len(entries) == 0 {
 		return "Nothing remembered yet. Use /memory add to save something."
 	}
 
 	var sb strings.Builder
 	sb.WriteString("**What I remember about you:**\n")
-	for i, entry := range entries {
-		fmt.Fprintf(&sb, "%d. %s\n", i+1, entry)
+	for _, entry := range entries {
+		fmt.Fprintf(&sb, "%d. **[%s]** %s\n",
+			entry.Index, entry.Category, entry.Text)
 	}
 	return sb.String()
 }
