@@ -22,7 +22,7 @@ const (
 	maxToolResult    = 4000
 
 	// Smaller request budget for Groq's limited TPM tier.
-	groqHistoryTokens = 1_000
+	groqHistoryTokens = 600
 	groqOutputTokens  = 512
 
 	// Budgets for models with room to spare, see budgetFor.
